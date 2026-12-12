@@ -30,9 +30,27 @@ mkdir -p "${RESULTS}"
 
 log() { printf '\n=== %s ===\n' "$*"; }
 
+pull_with_retry() {
+  local image="$1"
+  local attempts=4
+  local delay=5
+
+  for ((attempt = 1; attempt <= attempts; attempt++)); do
+    if docker pull "${image}"; then
+      return 0
+    fi
+    if [ "${attempt}" -lt "${attempts}" ]; then
+      log "pull ${image} failed; retrying in ${delay}s (${attempt}/${attempts})"
+      sleep "${delay}"
+    fi
+  done
+  return 1
+}
+
 log "build + start stack"
 "${COMPOSE[@]}" down -v --remove-orphans >/dev/null 2>&1
 "${COMPOSE[@]}" --profile tools build || exit 1
+pull_with_retry redis:7-alpine || exit 1
 "${COMPOSE[@]}" up -d --wait || { "${COMPOSE[@]}" logs --tail 50; exit 1; }
 
 {
