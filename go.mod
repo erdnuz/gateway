@@ -1,6 +1,6 @@
 module gateway
 
-go 1.26.1
+go 1.26.11
 
 require (
 	github.com/ClickHouse/clickhouse-go/v2 v2.40.3
